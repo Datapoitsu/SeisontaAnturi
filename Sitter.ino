@@ -4,14 +4,34 @@ MMA8452Q accel;
 
 int data[2];
 unsigned long myTime;
+bool sitting = false;
+int continiousSitting;
+
+int maxSitTime = 60 * 10;
+
+int ledPin = 4;
+int speakerPin = 5;
 
 void setup() {
   Serial.begin(9600);
   Serial.println("Test");
   accel.init();
+
+  //Pin modes.
+  pinMode(ledPin, OUTPUT);
+  pinMode(speakerPin, OUTPUT);
 }
 
 void loop() {
+  digitalWrite(ledPin,sitting);
+  if (continiousSitting >= maxSitTime)
+  {
+    tone(speakerPin,500);
+  }
+  else
+  {
+    noTone(speakerPin);
+  }
   if(accel.available())
   {
     accel.read();
@@ -34,7 +54,7 @@ void printDuration()
   Serial.print(data[0]);
   Serial.println(" seconds");
   Serial.print("You have sat for ");
-  Serial.print(data[0]);
+  Serial.print(data[1]);
   Serial.println(" seconds");
   Serial.print("Program run time: ");
   Serial.print(myTime / 1000);
@@ -66,19 +86,23 @@ void printOrientation()
   byte pl = accel.readPL();
   switch(pl)
   {
-    case PORTRAIT_U:
-      Serial.print("Up");
-      data[1] += 1;
-      break;
     case PORTRAIT_D:
       Serial.print("Down");
       data[0] += 1;
+      sitting = false;
+      continiousSitting = 0;
       break;
+    case PORTRAIT_U:
     case LANDSCAPE_R:
     case LANDSCAPE_L:
     case LOCKOUT:
       Serial.print("Forward");
       data[1] += 1;
+      if(sitting == true)
+      {
+        continiousSitting++;
+      }
+      sitting = true;
       break;
   }
 }
